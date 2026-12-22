@@ -80,6 +80,19 @@ test("the policy records the mode: the company, or a recorded return to the defa
   assert.equal(classRequirement("protected"), "Protected change: needs one review from another model family");
 });
 
+// Each model released after the registry was first written has the same two
+// spellings: Atelier's id and the vendor's API id. Unregistered, they were two
+// models, and one could review its own work under the other name.
+test("familyRefusal: no Claude model reviews its own work under its API id in single-family mode", () => {
+  for (const [id, api] of [["opus-5.6", "claude-opus-5-6"], ["sonnet-5.6", "claude-sonnet-5-6"], ["haiku-5.5", "claude-haiku-5-5"], ["fable-5.1", "claude-fable-5-1"], ["fable-5.2", "claude-fable-5-2"]]) {
+    const builder = `claude-code/${id}`;
+    const same = `the same model as contributor ${builder}, and no model reviews its own work`;
+    assert.equal(familyRefusal(`claude-code/${api}`, [builder], "anthropic"), same);
+    assert.equal(familyRefusal(`antigravity/claude-${id}`, [builder], "anthropic"), same);
+  }
+  assert.equal(familyRefusal("claude-code/opus-5.6", [OPUS], "anthropic"), null, "5.6 and 5.5 are different models");
+});
+
 test("familyRefusal: under single-family mode the reviewer is the company's and a different model, whatever its harness", () => {
   // The default: another family.
   assert.equal(familyRefusal(SONNET, [OPUS]), "same family as contributor claude-code/opus-5.5 (anthropic)");

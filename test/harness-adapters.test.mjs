@@ -323,6 +323,29 @@ test("the harnesses are started with their own permission rules", (t) => {
   assert.equal(claudeModel("claude-fable-5-1"), "claude-fable-5-1");
 });
 
+// Without --effort a run took whatever the machine's Claude Code settings or
+// the CLI's own default said, so the same job could differ between runners.
+test("the Claude adapter names the effort of every job: medium, or the level CLAUDE_CODE_EFFORT_LEVEL gives", (t) => {
+  const s = setup(t);
+  const effort = (options) => { const { argv } = run("claude-code", s, { model: "opus-5.6", ...options }).seen; return argv[argv.indexOf("--effort") + 1]; };
+  assert.equal(effort({}), "medium", "a build");
+  assert.equal(effort({ review: true }), "medium", "a review");
+  assert.equal(effort({ plan: true }), "medium", "a plan");
+  assert.equal(effort({ env: { CLAUDE_CODE_EFFORT_LEVEL: "" } }), "medium", "set but empty");
+  assert.equal(effort({ review: true, env: { CLAUDE_CODE_EFFORT_LEVEL: "xhigh" } }), "xhigh");
+});
+
+test("the Claude adapter refuses an effort level Claude Code does not have, before it starts a run", (t) => {
+  const s = setup(t);
+  let said = "";
+  const status = runAdapter("claude-code", ["opus-5.6", s.brief, s.ws, "undefined", "undefined", "undefined"], {
+    env: { PATH: process.env.PATH, HOME: s.dir, ATELIER_CLAUDE: s.fake, CLAUDE_CODE_EFFORT_LEVEL: "hihg" }, stderr: (text) => { said += text; },
+  });
+  assert.equal(status, 1);
+  assert.match(said, /CLAUDE_CODE_EFFORT_LEVEL is "hihg"; use low, medium, high, xhigh or max/);
+  assert.equal(existsSync(s.record), false, "no harness was started");
+});
+
 // t683: opencode 2's run joins a shared background service, with a data folder
 // of its own, unless it is given --standalone; opencode 1 gets its old argv.
 test("the opencode adapter, run as a process, passes --standalone on opencode 2 only, and keeps the run's own data folder", (t) => {

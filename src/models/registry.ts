@@ -46,6 +46,8 @@ const prior: ModelEvidence = {
   kind: "model-card", taskKind: "general",
   claim: "vendor-described strength; not yet measured by Atelier", source: PRIOR, date: null, prior: true,
 };
+// The same prior for a model named here after task t14, which did not supply it.
+const added: ModelEvidence = { ...prior, source: "Vendor's model name, registered 2026-12-22 so its API id is the same model" };
 
 // Missing specifications stay unknown. These sources are the supplied task facts,
 // not independent model cards or new measurements by Atelier.
@@ -79,6 +81,11 @@ export const MODEL_PROFILES: readonly ModelProfile[] = [
   },
   { ...cloud, id: "opus-5.5", aliases: ["claude-opus-5-5"], displayName: "opus-5.5", family: "anthropic", harnesses: ["claude-code"], evidence: [prior] },
   { ...cloud, id: "sonnet-5.5", aliases: ["claude-sonnet-5-5"], displayName: "sonnet-5.5", family: "anthropic", harnesses: ["claude-code"], evidence: [prior] },
+  { ...cloud, id: "opus-5.6", aliases: ["claude-opus-5-6"], displayName: "opus-5.6", family: "anthropic", harnesses: ["claude-code"], evidence: [added] },
+  { ...cloud, id: "sonnet-5.6", aliases: ["claude-sonnet-5-6"], displayName: "sonnet-5.6", family: "anthropic", harnesses: ["claude-code"], evidence: [added] },
+  { ...cloud, id: "haiku-5.5", aliases: ["claude-haiku-5-5"], displayName: "haiku-5.5", family: "anthropic", harnesses: ["claude-code"], evidence: [added] },
+  { ...cloud, id: "fable-5.1", aliases: ["claude-fable-5-1"], displayName: "fable-5.1", family: "anthropic", harnesses: ["claude-code"], evidence: [added] },
+  { ...cloud, id: "fable-5.2", aliases: ["claude-fable-5-2"], displayName: "fable-5.2", family: "anthropic", harnesses: ["claude-code"], evidence: [added] },
   { ...cloud, id: "gpt-6-astra", displayName: "gpt-6-astra", family: "openai", harnesses: ["codex"], evidence: [prior] },
   { ...cloud, id: "glm-5.3", displayName: "glm-5.3", family: "zai", harnesses: ["zcode"], evidence: [prior] },
 ];

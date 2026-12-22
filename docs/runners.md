@@ -509,10 +509,17 @@ brief and the diff, and the answer goes to the verdict file. Per harness:
 
 | Adapter | Runs | Permissions |
 | --- | --- | --- |
-| `atelier-claude` | `claude -p --model claude-MODEL` (`opus-5.5` is `claude-opus-5-5`) | `--strict-mcp-config` with no server; edits accepted; Bash only for `git add`, `git commit` and other named Git, npm and Node commands; `git push`, `atelier` and the web denied; a review gets no edit tools |
+| `atelier-claude` | `claude -p --model claude-MODEL --effort LEVEL` (`opus-5.5` is `claude-opus-5-5`; the level is `medium` unless the entry's `env` passes `CLAUDE_CODE_EFFORT_LEVEL`) | `--strict-mcp-config` with no server; edits accepted; Bash only for `git add`, `git commit` and other named Git, npm and Node commands; `git push`, `atelier` and the web denied; a review gets no edit tools |
 | `atelier-codex` | `codex exec --model MODEL -` | no MCP server: plugins, apps, browser and computer use switched off as features (`--disable FEATURE`), each server defined in a `config.toml` switched off by name (`-c mcp_servers.NAME.enabled=false`), and both checked with `codex mcp list --json` before the job; `workspace-write` sandbox with `.git` writable for a plan; a review runs `workspace-write` rooted in a fresh empty folder outside the clone, which the prompt names (t140), and its last message is the verdict; the runner refuses a build run through this adapter |
 | `atelier-opencode` | `opencode run --model PROVIDER/MODEL` | the provider config setup wrote (`OPENCODE_CONFIG`) and no other: an empty folder of the run's own, outside the workspace and removed as the run ends, as `HOME` and every XDG folder (`XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME`, `XDG_STATE_HOME`), so neither `~/.opencode` nor `~/.config/opencode` is read, with git given the developer's global git config as `GIT_CONFIG_GLOBAL` so commits keep their identity; `OPENCODE_DISABLE_PROJECT_CONFIG` and `OPENCODE_DISABLE_CLAUDE_CODE` set, `OPENCODE_CONFIG_DIR`, `OPENCODE_CONFIG_CONTENT` and `OPENCODE_PERMISSION` dropped; its key and the gateway token read from the credential store at run time and given to opencode alone |
 | `atelier-agy` | `agy --model MODEL` (`gemini-3.1-pro` is `gemini-3.1-pro-high`) | `--sandbox`, the workspace its working folder; a review's answer is `agy`'s JSON `response` |
+
+Every Claude Code job names its effort, so a machine's own Claude settings do
+not decide it. To run an entry's jobs at another level, set
+`CLAUDE_CODE_EFFORT_LEVEL` to `low`, `medium`, `high`, `xhigh` or `max` in the
+runner's environment and list the name in that entry's `env`. It applies to
+every model the entry names; any other value stops the job before Claude Code
+starts.
 
 A harness that needs no key (Claude Code, Codex and Antigravity on their
 plans) uses its own login. A key the opencode adapter cannot find stops the
