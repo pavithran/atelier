@@ -19,8 +19,8 @@ const event = (seq: number, actor: string, kind: string, data: Record<string, un
   ({ seq, itemId, at: "2026-10-04T12:00:00Z", actor, kind, data });
 
 test("seed profiles retain the supplied facts and leave missing specifications unknown", () => {
-  assert.equal(MODEL_PROFILES.length, 8);
-  assert.equal(new Set(MODEL_PROFILES.map((p) => p.id)).size, 8);
+  assert.equal(MODEL_PROFILES.length, 13);
+  assert.equal(new Set(MODEL_PROFILES.map((p) => p.id)).size, 13);
   const home = MODEL_PROFILES.filter((p) => p.where === "home");
   assert.equal(home.length, 4);
   for (const p of home) {
@@ -43,7 +43,9 @@ test("seed profiles retain the supplied facts and leave missing specifications u
   assert.match(deepseek.evidence[0].claim, /Long-context qualification only: 262K to 1M windows, substantive values correct/);
   const cloud = MODEL_PROFILES.filter((p) => p.where === "cloud");
   assert.deepEqual(cloud.map((p) => `${p.harnesses[0]}/${p.id}`), [
-    "claude-code/opus-5.5", "claude-code/sonnet-5.5", "codex/gpt-6-astra", "zcode/glm-5.3",
+    "claude-code/opus-5.5", "claude-code/sonnet-5.5",
+    "claude-code/opus-5.6", "claude-code/sonnet-5.6", "claude-code/haiku-5.5", "claude-code/fable-5.1", "claude-code/fable-5.2",
+    "codex/gpt-6-astra", "zcode/glm-5.3",
   ]);
   for (const p of cloud) {
     assert.equal(p.contextWindow, null);
@@ -51,6 +53,8 @@ test("seed profiles retain the supplied facts and leave missing specifications u
     assert.equal(p.evidence[0].kind, "model-card");
     assert.equal(p.evidence[0].claim, "vendor-described strength; not yet measured by Atelier");
   }
+  // Task t14 supplied four cloud models; the ones added since do not cite it.
+  assert.deepEqual(cloud.filter((p) => p.evidence[0].source.startsWith("Task t14")).map((p) => p.id), ["opus-5.5", "sonnet-5.5", "gpt-6-astra", "glm-5.3"]);
 });
 
 test("privacy excludes every cloud model and home profiles that do not keep data local", () => {
@@ -66,9 +70,9 @@ test("privacy excludes every cloud model and home profiles that do not keep data
 });
 
 test("location constraints apply even when privacy is disabled", () => {
-  for (const where of ["home", "cloud"] as const) {
+  for (const [where, count] of [["home", 4], ["cloud", 9]] as const) {
     const candidates = route(task, MODEL_PROFILES, empty, { localOnly: false, allowedWhere: where });
-    assert.equal(candidates.length, 4);
+    assert.equal(candidates.length, count);
     assert.ok(candidates.every((c) => c.profile.where === where));
   }
 });

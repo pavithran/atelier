@@ -202,6 +202,18 @@ export function claudeModel(model) {
   return model.startsWith("claude-") ? model : `claude-${model.replace(/\./g, "-")}`;
 }
 
+// The reasoning effort a Claude Code job runs at, named on every run so that a
+// machine's own settings never decide it: CLAUDE_CODE_EFFORT_LEVEL, Claude
+// Code's own variable, when the runner entry's `env` passes it, else medium.
+const CLAUDE_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+const CLAUDE_DEFAULT_EFFORT = "medium";
+function claudeEffort(env) {
+  const level = env.CLAUDE_CODE_EFFORT_LEVEL;
+  if (!level) return CLAUDE_DEFAULT_EFFORT;
+  if (!CLAUDE_EFFORTS.includes(level)) throw new Error(`CLAUDE_CODE_EFFORT_LEVEL is ${JSON.stringify(level)}; use low, medium, high, xhigh or max`);
+  return level;
+}
+
 // Claude Code sees no MCP server (--strict-mcp-config with an empty list), so
 // nothing outside the workspace reaches it, and may use only the tools named.
 const CLAUDE_BUILD_TOOLS = ["Read", "Edit", "Write", "Glob", "Grep", "TodoWrite",
@@ -228,11 +240,11 @@ export const AGY_MODELS = Object.fromEntries(Object.entries(AGY_DEFAULT_MODELS).
 export const HARNESSES = {
   "claude-code": {
     executable: "claude",
-    command(args, kind) {
+    command(args, kind, setup) {
       const tools = kind === "review" ? CLAUDE_REVIEW_TOOLS : CLAUDE_BUILD_TOOLS;
       const denied = kind === "review" ? [...CLAUDE_DENIED, "Edit", "Write"] : CLAUDE_DENIED;
       return {
-        argv: ["-p", "--model", claudeModel(args.model), "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
+        argv: ["-p", "--model", claudeModel(args.model), "--effort", setup?.effort ?? CLAUDE_DEFAULT_EFFORT, "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}',
           "--permission-mode", kind === "review" ? "default" : "acceptEdits",
           "--allowedTools", tools.join(","), "--disallowedTools", denied.join(","), "--output-format", "text"],
         verdictFrom: "stdout",
@@ -630,6 +642,7 @@ export function runAdapter(harness, argv, io = {}) {
       // opencode 2 gets the deny at every run, over whatever config was stored.
       if (major >= 2) childEnv.OPENCODE_CONFIG_CONTENT = OPENCODE2_CONFIG_CONTENT;
     }
+    if (harness === "claude-code") setup = { effort: claudeEffort(env) };
     if (harness === "claude-code" && args.options["claude-token-file"]) {
       childEnv = withClaudeToken(env, loadClaudeToken(args.options["claude-token-file"], env.HOME || homedir()));
     }
